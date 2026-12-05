@@ -252,6 +252,22 @@ check "no external LLM provider baked" "0"  "grep -c 'api.openai.com' /home/jovy
 # both halves: a formula keeps its literal delimiters, a price keeps its escape.
 check "math survives the markdown fixer" "ok" "python -c \"import re,types; src=open('$MAGIC').read(); s=src.index('def _fix_glm_markdown'); e=src.index(chr(10)+'def ',s+10); m=types.ModuleType('m'); m.__dict__['re']=re; exec(compile(src[s:e],'x','exec'),m.__dict__); D=chr(36); t='Cost '+D+'5.'+chr(10)*2+D*2+chr(10)+'R=T/C'+chr(10)+D*2+chr(10); o=m._fix_glm_markdown(t); print('ok' if (D*2 in o and '&#36;5' in o) else 'bad')\""
 
+# 0.2.0 and 0.2.1 set OMP_NUM_THREADS=1 to keep BLAS single-threaded, and GNU
+# `nproc` READS that variable: in a pod with four CPUs allocated it answered 1,
+# so an ordinary parallel script that sizes itself from nproc ran on one core.
+# Measured in a 0.2.1 pod: nproc 1, nproc --all 80, affinity 4. The libraries
+# are pinned through OPENBLAS_ and MKL_ instead, which nproc does not read.
+check "OMP_NUM_THREADS not baked"      "1"  "test -z \"\${OMP_NUM_THREADS:-}\" && echo 1 || echo 0"
+check "BLAS still pinned to 1 thread"  "11" "printf '%s%s' \"\$OPENBLAS_NUM_THREADS\" \"\$MKL_NUM_THREADS\""
+# Behavioural, not a grep: run it with four CPUs and ask what it thinks it has.
+got=$(docker run --rm --cpuset-cpus=0-3 --entrypoint bash "$LOCAL" -lc 'nproc' 2>/dev/null | tr -d '[:space:]')
+if [ "$got" = "4" ]; then
+    printf '    ok    %-46s %s\n' "nproc honours the cpu allocation" "$got"
+else
+    printf '    FAIL  %-46s got %-14s want %s\n' "nproc honours the cpu allocation" "${got:-<empty>}" "4"
+    fail=1
+fi
+
 if [ $fail -ne 0 ]; then
     echo "!!  verification failed — not pushing"
     exit 1

@@ -16,6 +16,35 @@ An invented changelog is worse than an absent one.
 
 ---
 
+## 0.2.2 — 2026-12-04
+
+**`nproc` reports the CPUs you were allocated, not 1.**
+
+Launching on JupyterHub with four CPUs, `nproc` answered `1`, so an ordinary
+parallel script that sizes itself from it ran on a single core. The same pod on
+minimal-jupyter answered `4`. The CPU request was always being honoured — only
+`nproc` was wrong.
+
+The cause was `ENV OMP_NUM_THREADS="1"`, set here to stop the numerical
+libraries fanning out a thread per core inside every worker of a parallel
+fetch. GNU `nproc` reads that variable and reports it, so pinning OpenMP
+silently capped what the whole container believed it had. Measured in a 0.2.1
+pod: `nproc` 1, `nproc --all` 80, affinity 4, and `OMP_NUM_THREADS= nproc` 4.
+
+Of the thread variables only `OMP_NUM_THREADS` does this. `MKL_NUM_THREADS`,
+`NUMEXPR_NUM_THREADS` and `OPENBLAS_NUM_THREADS` reach the same libraries and
+leave `nproc` alone, so the pinning now goes through those and the intent is
+unchanged.
+
+The build asserts it three ways, one of them behavioural: the image is run with
+`--cpuset-cpus=0-3` and asked `nproc`, which must answer 4. A grep could not
+have caught this — the variable was set deliberately, and reading the
+Dockerfile tells you nothing about what `nproc` does with it.
+
+Not fixed here, and worth knowing if you size a worker pool: `os.cpu_count()`
+still reports the node's CPU count rather than your allocation.
+`len(os.sched_getaffinity(0))` is the call that returns what you were given.
+
 ## 0.2.1 — 2026-11-11
 
 **The `%%ask` progress trail no longer sends you to the end of the notebook.**

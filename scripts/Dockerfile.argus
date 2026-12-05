@@ -212,9 +212,17 @@ ENV TOKSEARCH_INDEX_DIR="/fdp-d3d/archives/index/dbs/current"
 ENV X509_CERT_FILE="/opt/conda/ssl/cacert.pem"
 ENV PTDATA_LIBRARY="/opt/conda/lib/libd3.so"
 ENV MDS_PATH="/opt/conda/tdi"
+# Keep the numerical libraries single-threaded so a fan-out of workers does
+# not also fan out BLAS threads inside each one. NOT via OMP_NUM_THREADS:
+# GNU `nproc` reads that variable and reports it, so OMP_NUM_THREADS=1 made
+# `nproc` answer 1 on a pod with four CPUs allocated, and any ordinary
+# parallel script that sizes itself from nproc ran single-threaded. Measured
+# in a 0.2.1 pod: nproc 1, nproc --all 80, affinity 4, and
+# `OMP_NUM_THREADS= nproc` 4. OPENBLAS_NUM_THREADS and MKL_NUM_THREADS
+# reach the same libraries and leave nproc alone.
 ENV MKL_NUM_THREADS="1"
 ENV NUMEXPR_NUM_THREADS="1"
-ENV OMP_NUM_THREADS="1"
+ENV OPENBLAS_NUM_THREADS="1"
 ENV TDSVER="7.0"
 ENV D3DATA="yes"
 # Static efit01 fallback (correct codes/ template). The FULL, correct per-tree
