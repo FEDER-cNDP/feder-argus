@@ -43,6 +43,7 @@ device rather than asked for by name.
 | `d3d-elm-phase-analysis` | Sorting other measurements by where they fall in the ELM cycle |
 | `d3d-disruption` | Disruption timing and the parameters recorded around it |
 | `cmod-disruption` | The same for Alcator C-Mod, from an index built by the same code |
+| `itpa-disruption-db` | The ITPA Disruption Database: disruptions from many tokamaks on one schema, with its general, impurity-injection and halo-current tables |
 | `d3d-filterscopes` | Filterscope diagnostics |
 | `d3d-materials` | Exposed material samples: their treatment history, measurements, and the files behind them |
 | `d3d-imas-terms` | Translation between IMAS names and DIII-D names |

@@ -192,6 +192,7 @@ check "deepagents-code"          "0.1.54"  "pip show deepagents-code 2>/dev/null
 check "glm routing patch applied"     "1"  "grep -c 'nrp' /opt/conda/lib/python3.12/site-packages/deepagents_code/config.py | head -1 | awk '{print (\$1>0)?1:0}'"
 check "skills installed"              "1"  "test -d /home/jovyan/.deepagents/agent/skills/d3d-materials && echo 1 || echo 0"
 check "literature skill baked"        "1"  "test -d /home/jovyan/.deepagents/agent/skills/literature && echo 1 || echo 0"
+check "itpa-disruption-db skill"      "1"  "cd /home/jovyan/.deepagents/agent/skills/itpa-disruption-db && python -c \"import itpa_iddb; print(int(callable(itpa_iddb.entries)))\" 2>/dev/null"
 # The CMF provenance skill. A skill that fails to reach the image is
 # indistinguishable from a routing failure when seen from a notebook: the agent
 # simply never opens it. The helper is imported rather than grepped, which also
